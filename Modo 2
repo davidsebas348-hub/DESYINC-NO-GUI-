@@ -73,7 +73,7 @@ local function createESP(position)
 	espPart.Position = position
 	espPart.Anchored = true
 	espPart.CanCollide = false
-	espPart.Transparency = 0.3
+	espPart.Transparency = 1
 	espPart.Material = Enum.Material.Neon
 	espPart.BrickColor = BrickColor.new("Bright yellow")
 	espPart.Parent = workspace
