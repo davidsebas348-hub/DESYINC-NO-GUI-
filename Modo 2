@@ -1,0 +1,137 @@
+--------------------------------------------------
+-- TOGGLE AUTO DESYNC
+--------------------------------------------------
+
+local Players = game:GetService("Players")
+local plr = Players.LocalPlayer
+
+--------------------------------------------------
+-- APAGAR SI YA ESTÁ ACTIVO
+--------------------------------------------------
+if getgenv().AUTO_DESYNC_ON then
+	getgenv().AUTO_DESYNC_ON = false
+
+	-- borrar ESP
+	local esp = workspace:FindFirstChild("InvisESP")
+	if esp then
+		esp:Destroy()
+	end
+
+	-- borrar silla
+	local chair = workspace:FindFirstChild("invischair")
+	if chair then
+		chair:Destroy()
+	end
+
+	-- restaurar transparencia (menos HRP)
+	local char = plr.Character
+	if char then
+		for _, part in ipairs(char:GetDescendants()) do
+			if part:IsA("BasePart") and part.Name ~= "HumanoidRootPart" then
+				part.Transparency = 0
+			end
+		end
+	end
+
+	return
+end
+
+--------------------------------------------------
+-- ENCENDER
+--------------------------------------------------
+getgenv().AUTO_DESYNC_ON = true
+
+local espPart
+
+--------------------------------------------------
+-- TRANSPARENCIA
+--------------------------------------------------
+local function setTransparency(char, value)
+	for _, part in ipairs(char:GetDescendants()) do
+		if part:IsA("BasePart") then
+			if part.Name == "HumanoidRootPart" then
+				part.Transparency = 1 -- siempre invisible
+			else
+				part.Transparency = value
+			end
+		end
+	end
+end
+
+--------------------------------------------------
+-- CREAR ESP
+--------------------------------------------------
+local function createESP(position)
+
+	if espPart then
+		espPart:Destroy()
+	end
+
+	espPart = Instance.new("Part")
+	espPart.Name = "InvisESP"
+	espPart.Size = Vector3.new(2,2,2)
+	espPart.Position = position
+	espPart.Anchored = true
+	espPart.CanCollide = false
+	espPart.Transparency = 0.3
+	espPart.Material = Enum.Material.Neon
+	espPart.BrickColor = BrickColor.new("Bright yellow")
+	espPart.Parent = workspace
+end
+
+--------------------------------------------------
+-- ACTIVAR DESYNC
+--------------------------------------------------
+local function activateInvis()
+
+	if not getgenv().AUTO_DESYNC_ON then
+		return
+	end
+
+	local char = plr.Character or plr.CharacterAdded:Wait()
+	local hrp = char:WaitForChild("HumanoidRootPart")
+
+	setTransparency(char, 0.5)
+
+	local savedPos = hrp.Position
+
+	-- eliminar silla previa
+	local oldChair = workspace:FindFirstChild("invischair")
+	if oldChair then
+		oldChair:Destroy()
+	end
+
+	local seat = Instance.new("Seat")
+	seat.Name = "invischair"
+	seat.Transparency = 1
+	seat.CanCollide = false
+	seat.Anchored = false
+	seat.Position = savedPos
+	seat.Parent = workspace
+
+	local torso = char:FindFirstChild("UpperTorso") or char:FindFirstChild("Torso")
+
+	if torso then
+		local weld = Instance.new("Weld")
+		weld.Part0 = seat
+		weld.Part1 = torso
+		weld.Parent = seat
+	end
+
+	createESP(savedPos)
+end
+
+--------------------------------------------------
+-- INICIAR
+--------------------------------------------------
+activateInvis()
+
+--------------------------------------------------
+-- RESPawn CONTROLADO
+--------------------------------------------------
+plr.CharacterAdded:Connect(function()
+	task.wait(1)
+	if getgenv().AUTO_DESYNC_ON then
+		activateInvis()
+	end
+end)
